@@ -103,3 +103,53 @@ body {
 .gallery > * {
    scroll-snap-align: center;
 }
+
+@media (min-width: 768px) {
+   .span-6 {
+      grid-column: span 6;
+   }
+}
+
+.no-scrollbar {
+   scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+   display: none;
+}
+
+.hist-bar {
+   transform-origin: bottom;
+   animation: bar-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes bar-grow {
+   from {
+      transform: scaleY(0);
+   }
+}
+
+.range {
+   -webkit-appearance: none;
+   appearance: none;
+   height: 6px;
+   border-radius: 999px;
+   background: rgba(128, 128, 128, 0.25);
+   outline: none;
+}
+.range::-webkit-slider-thumb {
+   -webkit-appearance: none;
+   width: 20px;
+   height: 20px;
+   border-radius: 50%;
+   background: #fff;
+   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+   cursor: pointer;
+}
+.range::-moz-range-thumb {
+   width: 20px;
+   height: 20px;
+   border: none;
+   border-radius: 50%;
+   background: #fff;
+   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+   cursor: pointer;
+}

@@ -27,8 +27,8 @@ export function Island() {
    }, []);
 
    const bg = useColorModeValue(
-      scrolled ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.45)",
-      scrolled ? "rgba(22,24,26,0.72)" : "rgba(255,255,255,0.05)"
+      scrolled ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.45)",
+      scrolled ? "rgba(22,24,26,0.86)" : "rgba(255,255,255,0.05)"
    );
    const pillHover = useColorModeValue("blackAlpha.100", "whiteAlpha.200");
 

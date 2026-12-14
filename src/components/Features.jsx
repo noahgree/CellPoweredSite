@@ -1,13 +1,26 @@
-import { Box, Container, Flex, Grid, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Container, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
-import { IconBolt, IconClock, IconTemperature, IconRefresh } from "@tabler/icons-react";
-import { useColorMode, useColorModeValue } from "@/components/ui/color-mode";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useColorMode } from "@/components/ui/color-mode";
 import { useSurface } from "@/lib/useTheme";
+import { PRESETS } from "@/lib/presetData";
+import { resolvePanelTheme } from "@/lib/panelTheme";
 import { Reveal } from "./Reveal";
 import { SpotlightCard } from "./SpotlightCard";
-import iconDark from "@/assets/iconDark.webp";
-import iconLight from "@/assets/iconLight.webp";
+import { Segmented } from "./Segmented";
+import {
+   PanelThemeProvider,
+   PanelWindow,
+   PercentCard,
+   SourceCard,
+   PowerCard,
+   HistoryCard,
+   HealthCard,
+   MessagesCard,
+} from "./app/Panel";
+import { HISTORY_BARS } from "./app/panelData";
+import { Popup } from "./app/Popup";
+import { MenuBarIcon, ICON_WEIGHTS } from "./app/MenuBarIcon";
 
 const MotionDiv = motion.div;
 const ease = [0.16, 1, 0.3, 1];
@@ -53,301 +66,310 @@ function CardText({ title, children }) {
    );
 }
 
-// Small rounded panel that echoes the cards inside the real app.
-function MiniPanel({ children, ...rest }) {
-   const bg = useColorModeValue("#f4f4f6", "#0f1012");
-   const s = useSurface();
+// A patch of desktop wallpaper for the app's pieces to sit on.
+export function Stage({ children, minH = "240px", align = "center", ...rest }) {
    return (
-      <Box bg={bg} borderRadius="18px" borderWidth="1px" borderColor={s.border} p={{ base: "4", md: "5" }} {...rest}>
+      <Flex
+         className="wallpaper"
+         borderRadius="20px"
+         align={align}
+         justify="center"
+         minH={minH}
+         p={{ base: "4", md: "6" }}
+         position="relative"
+         overflow="hidden"
+         {...rest}
+      >
          {children}
-      </Box>
-   );
-}
-
-function useTicker(active, base, spread, ms = 1300) {
-   const [v, setV] = useState(base);
-   useEffect(() => {
-      if (!active) return;
-      const id = setInterval(() => setV(base + (Math.random() - 0.5) * spread), ms);
-      return () => clearInterval(id);
-   }, [active, base, spread, ms]);
-   return v;
-}
-
-function StatRow({ label, value, icon }) {
-   const s = useSurface();
-   return (
-      <Flex justify="space-between" align="center" py="1.5" fontSize={{ base: "sm", md: "md" }}>
-         <Flex align="center" gap="2" color={s.muted}>
-            {icon}
-            {label}
-         </Flex>
-         <Text fontVariantNumeric="tabular-nums" color={s.text} fontWeight="medium">
-            {value}
-         </Text>
       </Flex>
    );
 }
 
-function LiveCard() {
-   const s = useSurface();
-   const ref = useRef(null);
-   const inView = useInView(ref, { margin: "-20% 0px" });
+function useDefaultTheme() {
+   const { colorMode } = useColorMode();
+   return useMemo(() => resolvePanelTheme(PRESETS[0], colorMode === "dark" ? "dark" : "light"), [colorMode]);
+}
+
+function useLive(ref) {
+   const inView = useInView(ref, { margin: "-15% 0px" });
    const reduce = useReducedMotion();
-   const live = inView && !reduce;
-   const watts = useTicker(live, -28.4, 3.2);
-   const volts = 12.1 + (watts + 28.4) * 0.01;
-   const amps = watts / volts;
-   const orange = useColorModeValue("#e8890b", "#ff9f0a");
-   const track = useColorModeValue("rgba(0,0,0,0.07)", "rgba(255,255,255,0.08)");
+   return inView && !reduce;
+}
+
+function LiveCard() {
+   const ref = useRef(null);
+   const live = useLive(ref);
+   const [watts, setWatts] = useState(-12.4);
+   useEffect(() => {
+      if (!live) return;
+      const id = setInterval(() => setWatts(-12.4 + (Math.random() - 0.5) * 2.4), 1400);
+      return () => clearInterval(id);
+   }, [live]);
 
    return (
-      <SpotlightCard ref={ref} p={{ base: "6", md: "8" }} h="full">
-         <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={{ base: "6", md: "8" }} alignItems="center" h="full">
-            <CardText title="Live charge and power">
-               Percentage, time remaining, wattage in and out, and what your charger is
-               really delivering. Updated as it happens.
-            </CardText>
-            <MiniPanel>
-               <Flex justify="space-between" align="baseline" mb="3">
-                  <Text fontSize="3xl" fontWeight="bold" color={s.text} fontVariantNumeric="tabular-nums">
-                     97%
-                  </Text>
-                  <Flex align="center" gap="1" fontSize="sm" color={s.muted}>
-                     <IconBolt size={14} />
-                     Draining
-                  </Flex>
-               </Flex>
-               <Box h="8px" borderRadius="full" bg={track} overflow="hidden" mb="4">
-                  <MotionDiv
-                     initial={{ width: "0%" }}
-                     whileInView={{ width: "97%" }}
-                     viewport={{ once: true }}
-                     transition={{ duration: 1.4, ease }}
-                     style={{ height: "100%", borderRadius: 999, background: orange }}
-                  />
-               </Box>
-               <StatRow label="Time to empty" value="3h 41m" icon={<IconClock size={15} />} />
-               <StatRow label="Wattage" value={`${watts.toFixed(1)} W`} />
-               <StatRow label="Voltage" value={`${volts.toFixed(1)} V`} />
-               <StatRow label="Amperage" value={`${amps.toFixed(1)} A`} />
-            </MiniPanel>
+      <SpotlightCard ref={ref} p={{ base: "5", md: "7" }} h="full">
+         <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "1fr 1.1fr" }} gap={{ base: "5", md: "7" }} alignItems="center" h="full">
+            <Box px={{ base: "1", md: "0" }}>
+               <CardText title="Live charge and power">
+                  Your percentage and whether you're charging, plus wattage, system power,
+                  voltage and amperage. Updated as it happens.
+               </CardText>
+            </Box>
+            <Stage minH="300px">
+               <PanelWindow style={{ width: 268, maxWidth: "100%", fontSize: "13.5px" }}>
+                  <PercentCard />
+                  <PowerCard watts={watts} volts={12.3 + (watts + 12.4) * 0.02} />
+               </PanelWindow>
+            </Stage>
          </Grid>
       </SpotlightCard>
    );
 }
 
-const HISTORY = [92, 88, 84, 79, 75, 70, 66, 61, 57, 52, 48, 55, 63, 71, 78, 85, 91, 96, 99, 98];
-const CHARGING_FROM = 11;
+const TIMEFRAMES = ["30 min", "1 hr", "3 hrs", "12 hrs", "1 day", "3 days"];
 
-function HistoryCard() {
-   const orange = useColorModeValue("#e8890b", "#ff9f0a");
-   const green = useColorModeValue("#28a745", "#30d158");
-   const s = useSurface();
+function barsFor(index) {
+   if (index === 2) return HISTORY_BARS;
+   // A different but believable curve per time frame.
+   return HISTORY_BARS.map((v, i) => {
+      const wave = Math.sin((i + index * 3) / (2 + index * 0.6)) * (6 + index * 3);
+      return Math.max(14, Math.min(100, Math.round(v - index * 4 + wave)));
+   });
+}
+
+function HistoryFeature() {
+   const [tf, setTf] = useState(2);
+   const bars = useMemo(() => barsFor(tf), [tf]);
    return (
-      <SpotlightCard p={{ base: "6", md: "8" }} h="full">
-         <Stack gap="6" h="full" justify="space-between">
-            <CardText title="History at a glance">
-               See how your charge and power use have changed over hours or days.
-            </CardText>
-            <MiniPanel>
-               <Flex align="flex-end" gap={{ base: "4px", md: "5px" }} h="110px">
-                  {HISTORY.map((v, i) => (
-                     <MotionDiv
-                        key={i}
-                        initial={{ scaleY: 0 }}
-                        whileInView={{ scaleY: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6, ease, delay: 0.15 + i * 0.035 }}
-                        style={{
-                           flex: 1,
-                           height: `${v}%`,
-                           transformOrigin: "bottom",
-                           borderRadius: 3,
-                           background: i >= CHARGING_FROM ? green : orange,
-                        }}
-                     />
-                  ))}
-               </Flex>
-               <Flex justify="space-between" mt="2" fontSize="xs" color={s.faint}>
-                  <Text>6 PM</Text>
-                  <Text>9 PM</Text>
-               </Flex>
-            </MiniPanel>
+      <SpotlightCard p={{ base: "5", md: "7" }} h="full">
+         <Stack gap="5" h="full" justify="space-between">
+            <Box px={{ base: "1", md: "0" }}>
+               <CardText title="History at a glance">
+                  See how your charge has changed, from the last 10 minutes to the last 3 days.
+                  Tap the time frame to switch it.
+               </CardText>
+            </Box>
+            <Stage minH="210px">
+               <PanelWindow style={{ width: "100%", maxWidth: 268, fontSize: "13.5px" }}>
+                  <HistoryCard bars={bars} timeframe={TIMEFRAMES[tf]} onTimeframe={() => setTf((tf + 1) % TIMEFRAMES.length)} />
+               </PanelWindow>
+            </Stage>
          </Stack>
       </SpotlightCard>
    );
 }
 
-function HealthCard() {
-   const s = useSurface();
-   const pink = useColorModeValue("#e0306b", "#ff375f");
-   const track = useColorModeValue("rgba(0,0,0,0.07)", "rgba(255,255,255,0.08)");
-   const r = 44;
-   const c = 2 * Math.PI * r;
-   const health = 0.871;
-
+function HealthFeature() {
    return (
-      <SpotlightCard p={{ base: "6", md: "8" }} h="full">
-         <Stack gap="6" h="full" justify="space-between">
-            <CardText title="Battery health">
-               Capacity, cycle count and temperature, with a heads-up when something looks off.
-            </CardText>
-            <MiniPanel>
-               <Flex align="center" gap="4" mb="4">
-                  <Box position="relative" boxSize="88px" flexShrink="0">
-                     <svg viewBox="0 0 104 104" width="88" height="88" style={{ transform: "rotate(-90deg)" }}>
-                        <circle cx="52" cy="52" r={r} fill="none" stroke={track} strokeWidth="9" />
-                        <motion.circle
-                           cx="52"
-                           cy="52"
-                           r={r}
-                           fill="none"
-                           stroke={pink}
-                           strokeWidth="9"
-                           strokeLinecap="round"
-                           strokeDasharray={c}
-                           initial={{ strokeDashoffset: c }}
-                           whileInView={{ strokeDashoffset: c * (1 - health) }}
-                           viewport={{ once: true }}
-                           transition={{ duration: 1.6, ease }}
-                        />
-                     </svg>
-                     <Flex position="absolute" inset="0" align="center" justify="center">
-                        <Text fontSize="lg" fontWeight="bold" color={s.text}>
-                           87%
-                        </Text>
-                     </Flex>
-                  </Box>
-                  <Box minW="0">
-                     <Text fontWeight="semibold" color={s.text}>Normal</Text>
-                     <Text fontSize="sm" color={s.muted}>of original capacity</Text>
-                  </Box>
-               </Flex>
-               <Grid templateColumns="repeat(2, 1fr)" gap="3" fontSize="sm">
-                  <Box>
-                     <Flex align="center" gap="1.5" color={s.muted}>
-                        <IconRefresh size={14} /> Cycles
-                     </Flex>
-                     <Text color={s.text} fontWeight="semibold" fontSize="md">412</Text>
-                  </Box>
-                  <Box>
-                     <Flex align="center" gap="1.5" color={s.muted}>
-                        <IconTemperature size={14} /> Temp
-                     </Flex>
-                     <Text color={s.text} fontWeight="semibold" fontSize="md">89.6°F</Text>
-                  </Box>
-               </Grid>
-            </MiniPanel>
+      <SpotlightCard p={{ base: "5", md: "7" }} h="full">
+         <Stack gap="5" h="full" justify="space-between">
+            <Box px={{ base: "1", md: "0" }}>
+               <CardText title="Battery health">
+                  Cycle count, health and temperature, with a message when something needs a look.
+               </CardText>
+            </Box>
+            <Stage minH="210px">
+               <PanelWindow style={{ width: "100%", maxWidth: 268, fontSize: "13.5px" }}>
+                  <HealthCard />
+                  <MessagesCard />
+               </PanelWindow>
+            </Stage>
          </Stack>
       </SpotlightCard>
    );
 }
 
+// Real alert titles and lines from the app's NotificationType.
 const ALERTS = [
-   { title: "Low Battery", body: "20% left. Time to find a charger." },
-   { title: "Threshold: 80%", body: "Your Mac reached 80%. Good time to unplug." },
-   { title: "Charge State: Charging", body: "Connected to a 96 W adapter." },
-   { title: "Power Mode Status Change", body: "Low Power Mode is now on." },
+   { title: "Low Battery", message: "Plug in soon.", pct: 20 },
+   { title: "Upper Threshold", message: "80% reached.", pct: 80, charging: true },
+   { title: "Fully Charged", message: "You're all set.", pct: 100, charging: true },
+   { title: "Low Power Mode Enabled", message: "System optimized for energy efficiency.", pct: 18 },
+   { title: "Charging Paused", message: "Optimized charging may be on.", pct: 80, charging: true },
 ];
 
-function NotificationsCard() {
-   const s = useSurface();
-   const { colorMode } = useColorMode();
+function AlertsFeature() {
    const ref = useRef(null);
-   const inView = useInView(ref, { margin: "-20% 0px" });
-   const reduce = useReducedMotion();
-   const [index, setIndex] = useState(0);
-   const toastBg = useColorModeValue("rgba(255,255,255,0.96)", "rgba(42,44,48,0.96)");
-
+   const live = useLive(ref);
+   const [i, setI] = useState(0);
    useEffect(() => {
-      if (!inView || reduce) return;
-      const id = setInterval(() => setIndex((i) => (i + 1) % ALERTS.length), 2600);
+      if (!live) return;
+      const id = setInterval(() => setI((n) => (n + 1) % ALERTS.length), 3000);
       return () => clearInterval(id);
-   }, [inView, reduce]);
-
-   const visible = [0, 1, 2].map((k) => ({ ...ALERTS[(index + k) % ALERTS.length], key: (index + k) % ALERTS.length, depth: k }));
+   }, [live]);
+   const a = ALERTS[i];
 
    return (
-      <SpotlightCard ref={ref} p={{ base: "6", md: "8" }} h="full">
-         <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={{ base: "6", md: "8" }} alignItems="center" h="full">
-            <CardText title="Alerts that are worth it">
-               Pick the moments you care about: low battery, a charge level you set,
-               plugging in, or Low Power Mode switching on. Nothing else.
-            </CardText>
-            <MiniPanel position="relative" h="190px" overflow="hidden">
-               <AnimatePresence initial={false}>
-                  {visible
-                     .slice()
-                     .reverse()
-                     .map((a) => (
+      <SpotlightCard ref={ref} p={{ base: "5", md: "7" }} h="full">
+         <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "1fr 1.25fr" }} gap={{ base: "5", md: "7" }} alignItems="center" h="full">
+            <Box px={{ base: "1", md: "0" }}>
+               <CardText title="Alerts you choose">
+                  Low battery, a charge level you pick, fully charged, charging paused, Low Power
+                  Mode and updates. Each one is a quick glass banner you can dismiss.
+               </CardText>
+            </Box>
+            <Stage minH="190px" align="flex-start" p="0" pt="0" px="0">
+               <Box w="full">
+                  <FakeMenuBar />
+                  <Flex justify="center" px="3" pt="6" pb="8">
+                     <AnimatePresence mode="popLayout" initial={false}>
                         <MotionDiv
-                           key={a.key}
-                           layout
-                           initial={{ opacity: 0, y: -30, scale: 1.04 }}
-                           animate={{
-                              opacity: a.depth === 0 ? 1 : a.depth === 1 ? 0.75 : 0.45,
-                              y: a.depth * 12,
-                              scale: 1 - a.depth * 0.05,
-                           }}
-                           exit={{ opacity: 0, y: 50, scale: 0.85 }}
+                           key={i}
+                           initial={{ opacity: 0, y: -28, scale: 0.94 }}
+                           animate={{ opacity: 1, y: 0, scale: 1 }}
+                           exit={{ opacity: 0, y: -18, scale: 0.94 }}
                            transition={{ duration: 0.55, ease }}
-                           style={{ position: "absolute", left: 16, right: 16, top: 56, zIndex: 10 - a.depth }}
+                           style={{ maxWidth: "100%" }}
                         >
-                           <Flex
-                              gap="3"
-                              align="center"
-                              p="3"
-                              borderRadius="16px"
-                              bg={toastBg}
-                              backdropFilter="blur(20px)"
-                              borderWidth="1px"
-                              borderColor={s.border}
-                              boxShadow="0 10px 30px -12px rgba(0,0,0,0.35)"
-                           >
-                              <Flex gap="3" align="center" minW="0" opacity={a.depth === 0 ? 1 : 0} transition="opacity 0.3s">
-                              <Image src={colorMode === "dark" ? iconDark : iconLight} alt="" boxSize="36px" flexShrink="0" />
-                              <Box minW="0">
-                                 <Text fontSize="sm" fontWeight="semibold" color={s.text} truncate>
-                                    {a.title}
-                                 </Text>
-                                 <Text fontSize="sm" color={s.muted} truncate>
-                                    {a.body}
-                                 </Text>
-                              </Box>
-                              </Flex>
-                           </Flex>
+                           <Popup {...a} style={{ fontSize: "12.5px", maxWidth: "100%" }} />
                         </MotionDiv>
-                     ))}
-               </AnimatePresence>
-            </MiniPanel>
+                     </AnimatePresence>
+                  </Flex>
+               </Box>
+            </Stage>
+         </Grid>
+      </SpotlightCard>
+   );
+}
+
+function FakeMenuBar({ children, h = "30px", fontSize = "13px" }) {
+   return (
+      <Flex
+         w="full"
+         h={h}
+         px="4"
+         align="center"
+         justify="flex-end"
+         gap="4"
+         color="white"
+         fontSize={fontSize}
+         fontWeight="medium"
+         bg="rgba(20,16,50,0.35)"
+         backdropFilter="blur(20px)"
+         flexShrink="0"
+      >
+         {children}
+         <Text>9:41 PM</Text>
+      </Flex>
+   );
+}
+
+function MenuBarFeature() {
+   const s = useSurface();
+   const [metric, setMetric] = useState("percent");
+   const [weight, setWeight] = useState("Bold");
+   const [colors, setColors] = useState("dynamic");
+   const [charging, setCharging] = useState(false);
+   const [pct, setPct] = useState(82);
+
+   return (
+      <SpotlightCard p={{ base: "5", md: "7" }} h="full">
+         <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "1fr 1.2fr" }} gap={{ base: "6", md: "8" }} alignItems="center">
+            <Stack gap="5" px={{ base: "1", md: "0" }}>
+               <CardText title="A menu bar icon that's yours">
+                  Show the percentage or time left, pick the font weight, and choose colors that
+                  react to your charge or stay put. Try it.
+               </CardText>
+               <Stack gap="3">
+                  <Segmented
+                     label="Shows"
+                     value={metric}
+                     onChange={setMetric}
+                     options={[
+                        { value: "percent", label: "Percent" },
+                        { value: "time", label: "Time left" },
+                     ]}
+                  />
+                  <Segmented
+                     label="Weight"
+                     value={weight}
+                     onChange={setWeight}
+                     options={ICON_WEIGHTS.filter((w) => ["Regular", "Bold", "Heavy"].includes(w)).map((w) => ({ value: w, label: w }))}
+                  />
+                  <Segmented
+                     label="Colors"
+                     value={colors}
+                     onChange={setColors}
+                     options={[
+                        { value: "dynamic", label: "Dynamic" },
+                        { value: "static", label: "Static" },
+                     ]}
+                  />
+                  <Segmented
+                     label="Power"
+                     value={charging ? "on" : "off"}
+                     onChange={(v) => setCharging(v === "on")}
+                     options={[
+                        { value: "off", label: "Battery" },
+                        { value: "on", label: "Charging" },
+                     ]}
+                  />
+                  <Flex align="center" gap="3">
+                     <Text fontSize="sm" color={s.muted} w="60px" flexShrink="0">
+                        Charge
+                     </Text>
+                     <input
+                        type="range"
+                        min="5"
+                        max="100"
+                        value={pct}
+                        onChange={(e) => setPct(+e.target.value)}
+                        aria-label="Charge level"
+                        className="range"
+                        style={{ flex: 1, minWidth: 0 }}
+                     />
+                     <Text fontSize="sm" color={s.text} w="40px" textAlign="end" fontVariantNumeric="tabular-nums">
+                        {pct}%
+                     </Text>
+                  </Flex>
+               </Stack>
+            </Stack>
+            <Stage minH={{ base: "190px", md: "260px" }} align="flex-start" p="0">
+               <Box w="full">
+                  <FakeMenuBar h="52px" fontSize="18px">
+                     <MenuBarIcon pct={pct} height={22} charging={charging} weight={weight} metric={metric} colors={colors} cutout="#3b2f8a" />
+                  </FakeMenuBar>
+                  <Flex justify="flex-end" px={{ base: "3", md: "5" }} pt="2" pb="5">
+                     <PanelWindow style={{ width: 250, maxWidth: "100%", fontSize: "13px" }}>
+                        <PercentCard pct={pct} state={charging ? "charging" : "draining"} />
+                        <SourceCard state={charging ? "charging" : "draining"} />
+                     </PanelWindow>
+                  </Flex>
+               </Box>
+            </Stage>
          </Grid>
       </SpotlightCard>
    );
 }
 
 export function Features() {
+   const theme = useDefaultTheme();
    return (
       <Container maxW="5xl" position="relative" py={{ base: "16", md: "24" }} px={{ base: "4", md: "6" }}>
          <SectionHeading
             id="features"
             title="Everything about your battery."
-            sub="Cell Powered lives in your menu bar. Click it any time for a full picture of your Mac's power."
+            sub="Cell Powered lives in your menu bar. Click it any time for a full picture of your Mac's power. These are the app's real cards, rebuilt for the web."
          />
-         <Grid templateColumns={{ base: "1fr", md: "repeat(6, 1fr)" }} gap={{ base: "4", md: "5" }}>
-            <Reveal className="span-4">
-               <LiveCard />
-            </Reveal>
-            <Reveal delay={0.08} className="span-2">
-               <HistoryCard />
-            </Reveal>
-            <Reveal className="span-2">
-               <HealthCard />
-            </Reveal>
-            <Reveal delay={0.08} className="span-4">
-               <NotificationsCard />
-            </Reveal>
-         </Grid>
+         <PanelThemeProvider theme={theme}>
+            <Grid templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(6, minmax(0, 1fr))" }} gap={{ base: "4", md: "5" }}>
+               <Reveal className="span-6">
+                  <LiveCard />
+               </Reveal>
+               <Reveal className="span-3">
+                  <HistoryFeature />
+               </Reveal>
+               <Reveal delay={0.08} className="span-3">
+                  <HealthFeature />
+               </Reveal>
+               <Reveal className="span-6">
+                  <AlertsFeature />
+               </Reveal>
+               <Reveal className="span-6">
+                  <MenuBarFeature />
+               </Reveal>
+            </Grid>
+         </PanelThemeProvider>
       </Container>
    );
 }
