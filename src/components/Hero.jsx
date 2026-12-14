@@ -1,207 +1,199 @@
 import { Box, Button, Container, Stack, Text, Image } from "@chakra-ui/react";
-import { AppleIcon } from "./Icons"
-import { IconShoppingCart } from "@tabler/icons-react"
-import { motion } from "framer-motion";
-import { useColorModeValue } from "@/components/ui/color-mode";
-import { HeroCarousel } from "@/components/HeroCarousel";
-import iconDark from "/iconDark.png"
+import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { useEffect } from "react";
+import { IconArrowDown } from "@tabler/icons-react";
+import { useColorMode, useColorModeValue } from "@/components/ui/color-mode";
+import { useSurface } from "@/lib/useTheme";
+import { DOWNLOAD_URL } from "@/lib/links";
+import { AppleIcon } from "./Icons";
+import iconDark from "@/assets/iconDark.webp";
+import iconLight from "@/assets/iconLight.webp";
 
 const MotionDiv = motion.div;
-const MotionBox = motion(Box);
+const ease = [0.16, 1, 0.3, 1];
 
-export function Hero() {
-   const enterFromY = 14;
-   const enterDuration = 0.55;
+const item = {
+   hidden: { opacity: 0, y: 14 },
+   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+};
+const stagger = {
+   hidden: {},
+   show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+};
 
-   const contentVariants = {
-      hidden: { opacity: 0, y: enterFromY },
-      show: {
-         opacity: 1,
-         y: 0,
-         transition: { duration: enterDuration, ease: [0.16, 1, 0.3, 1] },
-      },
-   };
+export function Background() {
+   const blobA = useColorModeValue("#34c759", "#30d158");
+   const blobB = useColorModeValue("#32ade6", "#40c8e0");
+   const blobC = useColorModeValue("#bf5af2", "#bf5af2");
+   const strength = useColorModeValue(0.16, 0.13);
 
-   const stagger = {
-      hidden: {},
-      show: {
-         transition: { staggerChildren: 0.08, delayChildren: 0.08 },
-      },
-   };
-
-   const blobA = useColorModeValue("green.500", "green.400");
-   const blobB = useColorModeValue("cyan.500", "cyan.400");
-   const surfaceBorder = useColorModeValue("blackAlpha.200", "whiteAlpha.200");
-   const mutedText = useColorModeValue("gray.600", "gray.300");
+   const blob = (color, size, pos, anim, dur) => (
+      <MotionDiv
+         aria-hidden
+         animate={anim}
+         transition={{ duration: dur, repeat: Infinity, ease: "easeInOut" }}
+         style={{
+            position: "absolute",
+            ...pos,
+            width: size,
+            height: size,
+            borderRadius: "9999px",
+            background: color,
+            opacity: strength,
+            filter: "blur(90px)",
+         }}
+      />
+   );
 
    return (
-      <Box
-         maxW="5xl"
-         m="auto"
+      <Box position="fixed" inset="0" pointerEvents="none" overflow="hidden" zIndex="0">
+         {blob(blobA, "min(38rem, 90vw)", { top: "-18rem", left: "-14rem" }, { x: [0, 30, 0], y: [0, 24, 0] }, 18)}
+         {blob(blobB, "min(36rem, 90vw)", { bottom: "-20rem", right: "-14rem" }, { x: [0, -24, 0], y: [0, -20, 0] }, 20)}
+         {blob(blobC, "min(22rem, 60vw)", { top: "40%", right: "-12rem" }, { x: [0, -16, 0], y: [0, 30, 0] }, 24)}
+      </Box>
+   );
+}
+
+// The app icon leans toward the pointer, like it is sitting on a desk under a lamp.
+function TiltingIcon() {
+   const { colorMode } = useColorMode();
+   const reduce = useReducedMotion();
+   const mx = useMotionValue(0);
+   const my = useMotionValue(0);
+   const rx = useSpring(useTransform(my, [-1, 1], [14, -14]), { stiffness: 120, damping: 14 });
+   const ry = useSpring(useTransform(mx, [-1, 1], [-18, 18]), { stiffness: 120, damping: 14 });
+   const shine = useTransform([mx, my], ([x, y]) => `${50 + x * 30}% ${30 + y * 30}%`);
+
+   useEffect(() => {
+      if (reduce) return;
+      const onMove = (e) => {
+         mx.set((e.clientX / window.innerWidth) * 2 - 1);
+         my.set((e.clientY / window.innerHeight) * 2 - 1);
+      };
+      window.addEventListener("pointermove", onMove);
+      return () => window.removeEventListener("pointermove", onMove);
+   }, [mx, my, reduce]);
+
+   return (
+      <MotionDiv
+         initial={{ opacity: 0, y: 24, scale: 0.9, rotate: -6 }}
+         animate={{ opacity: 1, y: 0, scale: 1, rotate: 5 }}
+         transition={{ duration: 0.9, ease, delay: 0.05 }}
+         style={{ perspective: 600 }}
       >
-         <Box
-            aria-hidden
-            position="fixed"
-            top="0"
-            left="0"
-            transform="translate(-50%, -50%)"
-            pointerEvents="none"
-            opacity={useColorModeValue(0.9, 0.65)}
-         >
-            <MotionBox
-               animate={{ x: [0, 10, 0], y: [0, -18, 0] }}
-               transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-            >
-               <Box
-                  w={{ base: "22rem", md: "34rem" }}
-                  h={{ base: "22rem", md: "34rem" }}
-                  borderRadius="full"
-                  filter="blur(60px)"
-                  bg={blobA}
-                  opacity={0.22}
-               />
-            </MotionBox>
-         </Box>
-         <Box
-            aria-hidden
-            position="fixed"
-            bottom="0"
-            right="0"
-            transform="translate(50%, 50%)"
-            pointerEvents="none"
-            opacity={useColorModeValue(0.9, 0.65)}
-         >
-            <MotionBox
-               animate={{ x: [0, -12, 0], y: [0, 16, 0] }}
-               transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-            >
-               <Box
-                  w={{ base: "24rem", md: "36rem" }}
-                  h={{ base: "24rem", md: "36rem" }}
-                  borderRadius="full"
-                  filter="blur(70px)"
-                  bg={blobB}
-                  opacity={0.18}
-               />
-            </MotionBox>
-         </Box>
+         <MotionDiv style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d", position: "relative" }}>
+            <Image
+               src={colorMode === "dark" ? iconDark : iconLight}
+               alt="Cell Powered app icon"
+               boxSize={{ base: "112px", sm: "150px" }}
+               draggable={false}
+               filter="drop-shadow(0 24px 30px rgba(0,0,0,0.28))"
+            />
+            <MotionDiv
+               aria-hidden
+               style={{
+                  position: "absolute",
+                  inset: "8%",
+                  borderRadius: "24%",
+                  pointerEvents: "none",
+                  mixBlendMode: "overlay",
+                  background: "radial-gradient(circle at var(--p), rgba(255,255,255,0.55), transparent 55%)",
+                  "--p": shine,
+               }}
+            />
+         </MotionDiv>
+      </MotionDiv>
+   );
+}
 
-         <Container
-            py={{ base: "28", md: "28" }}
-            position="relative"
-         >
-            <Stack
-               gap={{ base: "12", lg: "16" }}
-               align="center"
-               justify="space-between"
-            >
-               <MotionDiv variants={stagger} initial="hidden" animate="show">
-                  <Stack
-                     gap="8"
-                     align="center"
-                     justify="center"
-                     minH={{ base: "55vh", sm: "55vh" }}
+export function Hero() {
+   const s = useSurface();
+   const accentA = useColorModeValue("#28a745", "#30d158");
+   const accentB = useColorModeValue("#1a9fd6", "#40c8e0");
+   const ghostHover = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
+
+   return (
+      <Container id="top" maxW="5xl" position="relative" pt={{ base: "32", md: "40" }} pb={{ base: "10", md: "16" }}>
+         <MotionDiv variants={stagger} initial="hidden" animate="show">
+            <Stack gap={{ base: "6", md: "7" }} align="center" textAlign="center">
+               <TiltingIcon />
+
+               <MotionDiv variants={item}>
+                  <Text
+                     as="h1"
+                     fontSize={{ base: "44px", xs: "52px", sm: "68px", md: "84px" }}
+                     fontWeight="extrabold"
+                     fontStretch="extra-expanded"
+                     lineHeight="1.05"
+                     letterSpacing="-0.035em"
+                     className="charge-text"
+                     css={{
+                        "--ink": s.text,
+                        "--a": accentA,
+                        "--b": accentB,
+                     }}
                   >
-                     <MotionDiv variants={contentVariants}>
-                        <MotionBox
-                           initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                           animate={{ opacity: 1, y: 0, scale: 1 }}
-                           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-                           whileHover={{ y: -6 }}
-                        >
-                           <Image
-                              src={iconDark}
-                              boxSize={{base: "100px", sm: "150px"}}
-                              rotate="5"
-                           />
-                        </MotionBox>
-                     </MotionDiv>
+                     Cell Powered
+                  </Text>
+               </MotionDiv>
 
-                     <MotionDiv variants={contentVariants}>
-                        <Text
-                           fontSize={{ base: "4xl", xs: "5xl", sm: "6xl", md: "7xl" }}
-                           fontWeight="extrabold"
-                           fontStretch="extra-expanded"
-                           lineHeight="1.3"
-                           textAlign="center"
-                        >
-                           Cell Powered
-                        </Text>
-                     </MotionDiv>
+               <MotionDiv variants={item}>
+                  <Text
+                     maxW="34rem"
+                     fontSize={{ base: "lg", md: "xl" }}
+                     lineHeight="1.55"
+                     color={s.muted}
+                     px={{ base: "2", sm: "0" }}
+                  >
+                     Charge, power draw, health and history, one click away in your
+                     menu bar. Styled exactly the way you like it.
+                  </Text>
+               </MotionDiv>
 
-                     <MotionDiv variants={contentVariants}>
-                        <Box
-                           display="inline-flex"
-                           alignItems="center"
-                           gap="2"
-                           px="3"
-                           py="1"
-                           borderRadius="full"
-                           borderWidth="1px"
-                           borderColor={surfaceBorder}
-                           bg={useColorModeValue("blackAlpha.50", "whiteAlpha.100")}
-                           color={useColorModeValue("gray.700", "gray.200")}
-                           fontSize="sm"
-                           fontWeight="medium"
+               <MotionDiv variants={item}>
+                  <Stack direction={{ base: "column", sm: "row" }} gap="3" align="center">
+                     <MotionDiv
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                     >
+                        <Button
+                           as="a"
+                           href={DOWNLOAD_URL}
+                           size="xl"
+                           rounded="full"
+                           bg={s.text}
+                           color={s.page}
+                           px="7"
+                           boxShadow="0 10px 30px -10px rgba(0,0,0,0.45)"
+                           _hover={{ opacity: 0.9 }}
                         >
-                           <Box
-                              width="1.5"
-                              height="1.5"
-                              borderRadius="full"
-                              bg={useColorModeValue("green.500", "green.300")}
-                           />
-                           designed for the macOS menubar
-                        </Box>
+                           <AppleIcon size={16} />
+                           Download for Mac
+                        </Button>
                      </MotionDiv>
-
-                     <MotionDiv variants={contentVariants}>
-                        <Text
-                           maxW="lg"
-                           fontSize={{ base: "lg", md: "xl" }}
-                           color={mutedText}
-                           textAlign="center"
-                        >
-                           Monitor battery state, temperature, and real-time
-                           power stats without leaving your workflow.
-                        </Text>
-                     </MotionDiv>
-
-                     <MotionDiv variants={contentVariants}>
-                        <Stack
-                           direction="row"
-                           gap="3"
-                           align="center"
-                        >
-                           <MotionDiv
-                              whileHover={{ y: -2, scale: 1.01 }}
-                              whileTap={{ scale: 0.99 }}
-                              transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                              style={{ display: "inline-block" }}
-                           >
-                              <Button
-                                 as="a"
-                                 size="xl"
-                                 colorPalette="bg.inverted"
-                                 rounded="full"
-                                 href="https://github.com/noahgree/cellpowered-updates/releases/latest/download/Cell.Powered.dmg"
-                              >
-                                 <AppleIcon />
-                                 Download Now
-                              </Button>
-                           </MotionDiv>
-                        </Stack>
-                     </MotionDiv>
+                     <Button
+                        as="a"
+                        href="#features"
+                        size="xl"
+                        rounded="full"
+                        variant="ghost"
+                        color={s.text}
+                        _hover={{ bg: ghostHover }}
+                     >
+                        See what it does
+                        <IconArrowDown size={16} />
+                     </Button>
                   </Stack>
                </MotionDiv>
 
-               <Box
-                  minW="0"
-                  w="full"
-               >
-                  <HeroCarousel />
-               </Box>
+               <MotionDiv variants={item}>
+                  <Text fontSize="sm" color={s.faint}>
+                     Free for 7 days. Requires macOS 27 or later.
+                  </Text>
+               </MotionDiv>
             </Stack>
-         </Container>
-      </Box>
+         </MotionDiv>
+      </Container>
    );
 }

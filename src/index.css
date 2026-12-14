@@ -24,3 +24,82 @@ body::after {
    pointer-events: none;
    z-index: 9999;
 }
+
+html {
+   scroll-behavior: smooth;
+   scroll-padding-top: 96px;
+   -webkit-text-size-adjust: 100%;
+}
+
+body {
+   overflow-x: hidden;
+   -webkit-font-smoothing: antialiased;
+}
+
+/* The title fills once on load, like a battery topping up. */
+.charge-text {
+   color: var(--ink);
+   background-image: linear-gradient(
+      100deg,
+      var(--ink) 0%,
+      var(--ink) 42%,
+      var(--a) 48%,
+      var(--b) 53%,
+      var(--ink) 60%,
+      var(--ink) 100%
+   );
+   background-size: 320% 100%;
+   background-position: 100% 0;
+   -webkit-background-clip: text;
+   background-clip: text;
+   -webkit-text-fill-color: transparent;
+   animation: charge-sweep 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.45s forwards;
+}
+
+@keyframes charge-sweep {
+   to {
+      background-position: 0% 0;
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   html {
+      scroll-behavior: auto;
+   }
+   .charge-text {
+      animation: none;
+      background-position: 0 0;
+   }
+}
+
+@media (min-width: 768px) {
+   .span-4 {
+      grid-column: span 4;
+   }
+   .span-2 {
+      grid-column: span 2;
+   }
+   .span-3 {
+      grid-column: span 3;
+   }
+}
+
+.wallpaper {
+   background:
+      radial-gradient(60% 50% at 15% 85%, rgba(255, 64, 160, 0.85), transparent 70%),
+      radial-gradient(55% 55% at 85% 15%, rgba(80, 120, 255, 0.9), transparent 70%),
+      linear-gradient(160deg, #2b2fb8 0%, #6a3fd0 45%, #c56bc7 100%);
+}
+
+.gallery {
+   scroll-snap-type: x mandatory;
+   scrollbar-width: none;
+   -webkit-overflow-scrolling: touch;
+   overscroll-behavior-x: contain;
+}
+.gallery::-webkit-scrollbar {
+   display: none;
+}
+.gallery > * {
+   scroll-snap-align: center;
+}
