@@ -5,7 +5,6 @@ import { useColorMode } from "@/components/ui/color-mode";
 import { useSurface } from "@/lib/useTheme";
 import { PRESETS } from "@/lib/presetData";
 import { resolvePanelTheme } from "@/lib/panelTheme";
-import { downloadTheme } from "@/lib/themeFile";
 import { Reveal } from "./Reveal";
 import { SectionHeading, Stage } from "./Features";
 import { Segmented } from "./Segmented";
@@ -162,33 +161,6 @@ function Playground() {
                      </Text>
                   </Flex>
                </Stack>
-
-               <Flex align="center" gap="4" wrap="wrap">
-                  <Box
-                     as="button"
-                     type="button"
-                     onClick={() => {
-                        const tweaked = Object.keys(overrides).length > 0;
-                        const base = PRESETS[index].name;
-                        downloadTheme(preset, tweaked ? `${base.slice(0, 9)} Custom` : base);
-                     }}
-                     px="4"
-                     py="2"
-                     borderRadius="full"
-                     fontSize="sm"
-                     fontWeight="semibold"
-                     cursor="pointer"
-                     bg={s.text}
-                     color={s.page}
-                     transition="opacity 0.2s"
-                     _hover={{ opacity: 0.85 }}
-                  >
-                     Download this theme
-                  </Box>
-                  <Text fontSize="sm" color={s.muted} flex="1" minW="180px">
-                     Open the file on your Mac to add it to Cell Powered, tweaks included.
-                  </Text>
-               </Flex>
             </Stack>
 
             <Stage
