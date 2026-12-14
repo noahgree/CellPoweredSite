@@ -25,8 +25,10 @@ export function Background() {
    const blobA = useColorModeValue("#34c759", "#30d158");
    const blobB = useColorModeValue("#32ade6", "#40c8e0");
    const blobC = useColorModeValue("#bf5af2", "#bf5af2");
-   const strength = useColorModeValue(0.16, 0.13);
+   const strength = useColorModeValue(0.3, 0.24);
 
+   // Soft color fields drawn as gradients, so the page never runs a live blur
+   // filter while scrolling. Only transform animates.
    const blob = (color, size, pos, anim, dur) => (
       <MotionDiv
          aria-hidden
@@ -37,19 +39,18 @@ export function Background() {
             ...pos,
             width: size,
             height: size,
-            borderRadius: "9999px",
-            background: color,
+            background: `radial-gradient(closest-side, ${color}, transparent)`,
             opacity: strength,
-            filter: "blur(90px)",
+            willChange: "transform",
          }}
       />
    );
 
    return (
       <Box position="fixed" inset="0" pointerEvents="none" overflow="hidden" zIndex="0">
-         {blob(blobA, "min(38rem, 90vw)", { top: "-18rem", left: "-14rem" }, { x: [0, 30, 0], y: [0, 24, 0] }, 18)}
-         {blob(blobB, "min(36rem, 90vw)", { bottom: "-20rem", right: "-14rem" }, { x: [0, -24, 0], y: [0, -20, 0] }, 20)}
-         {blob(blobC, "min(22rem, 60vw)", { top: "40%", right: "-12rem" }, { x: [0, -16, 0], y: [0, 30, 0] }, 24)}
+         {blob(blobA, "min(60rem, 150vw)", { top: "-30rem", left: "-26rem" }, { x: [0, 30, 0], y: [0, 24, 0] }, 18)}
+         {blob(blobB, "min(58rem, 150vw)", { bottom: "-32rem", right: "-26rem" }, { x: [0, -24, 0], y: [0, -20, 0] }, 20)}
+         {blob(blobC, "min(36rem, 100vw)", { top: "35%", right: "-20rem" }, { x: [0, -16, 0], y: [0, 30, 0] }, 24)}
       </Box>
    );
 }
