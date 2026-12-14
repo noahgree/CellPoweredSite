@@ -67,11 +67,14 @@ function CardText({ title, children }) {
 }
 
 // A patch of desktop wallpaper for the app's pieces to sit on.
-export function Stage({ children, minH = "240px", align = "center", ...rest }) {
+// clip-path, not just overflow: hidden, because Safari and Chrome let
+// backdrop-filter children paint past rounded corners.
+export function Stage({ children, minH = "240px", align = "center", radius = "20px", ...rest }) {
    return (
       <Flex
          className="wallpaper"
-         borderRadius="20px"
+         borderRadius={radius}
+         style={{ clipPath: `inset(0 round ${radius})` }}
          align={align}
          justify="center"
          minH={minH}

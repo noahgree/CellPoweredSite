@@ -62,7 +62,7 @@ function Playground() {
    };
 
    return (
-      <Box ref={ref} bg={s.card} borderRadius="28px" borderWidth="1px" borderColor={s.border} overflow="hidden">
+      <Box ref={ref} bg={s.card} borderRadius="28px" borderWidth="1px" borderColor={s.border} overflow="hidden" style={{ clipPath: "inset(0 round 28px)" }}>
          <Grid
             templateColumns={{ base: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 1fr)" }}
             templateAreas={{ base: '"text" "panel" "controls"', md: '"text panel" "controls panel"' }}
@@ -165,7 +165,7 @@ function Playground() {
 
             <Stage
                gridArea="panel"
-               borderRadius="0"
+               radius="0px"
                minH={{ base: "560px", md: "100%" }}
                py={{ base: "8", md: "12" }}
             >
