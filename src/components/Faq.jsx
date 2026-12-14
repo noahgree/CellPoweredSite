@@ -36,6 +36,14 @@ const QUESTIONS = [
       a: "The app checks for new versions on its own and lets you know when one is ready. Installing takes one click.",
    },
    {
+      q: "Does it work with widgets and Shortcuts?",
+      a: "Yes. Add the Battery widget to your desktop or Notification Center, or put the battery control in Control Center or the menu bar. Shortcuts gets actions for battery level, charging state, time remaining, health and Bluetooth device batteries, and any notification can run a shortcut of your choosing.",
+   },
+   {
+      q: "Does it show my AirPods and keyboard batteries?",
+      a: "Turn on Bluetooth Devices in General settings to see connected AirPods, Beats, Magic Keyboard, Mouse and Trackpad in the window, and optionally as their own menu bar items.",
+   },
+   {
       q: "Does it collect my data?",
       a: (
          <>
